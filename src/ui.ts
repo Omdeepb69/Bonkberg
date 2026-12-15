@@ -4,6 +4,7 @@ import { fullscreen } from './fullscreen';
 import type { PlayerView, RoomView } from '../shared/protocol';
 import { sfx } from './audio';
 import { OFFLINE } from './mode';
+import { track } from './analytics';
 
 const NAME_A = ['Captain', 'Sir', 'Lil', 'Big', 'Count', 'Professor', 'Admiral', 'Tiny', 'Duke', 'Mega'];
 const NAME_B = ['Flipper', 'Waddle', 'Sardine', 'Puddle', 'Snowball', 'Floe', 'Herring', 'Wobble', 'Slush', 'Bonk'];
@@ -206,7 +207,7 @@ export class Ui {
       if (!a) return;
       sfx.unlock();
       sfx.click();
-      if (a === 'invite') void this.invite();
+      if (a === 'invite') { track('invite-shared'); void this.invite(); }
       if (a === 'plan') this.h.setPlan(Number((e.target as HTMLElement).closest('[data-ms]')!.getAttribute('data-ms')));
       if (a === 'addBot') this.h.addBot();
       if (a === 'removeBot') this.h.removeBot();

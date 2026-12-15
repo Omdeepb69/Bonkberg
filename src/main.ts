@@ -4,6 +4,7 @@ import { Game } from './game';
 import { Net, type NetLike } from './net';
 import { LocalNet } from './localNet';
 import { OFFLINE } from './mode';
+import { track } from './analytics';
 import { Ui } from './ui';
 import { loadModels } from './world/models';
 import { labelOpts } from './world/actors';
@@ -47,14 +48,14 @@ const session = {
 };
 
 const ui = new Ui(document.getElementById('ui')!, {
-  create: (name) => net.send({ t: 'create', name }),
-  quick: (name) => net.send({ t: 'quick', name }),
-  join: (code, name) => net.send({ t: 'join', code, name }),
+  create: (name) => { track('room-for-friends'); net.send({ t: 'create', name }); },
+  quick: (name) => { track('quick-play'); net.send({ t: 'quick', name }); },
+  join: (code, name) => { track('join-with-code'); net.send({ t: 'join', code, name }); },
   addBot: () => net.send({ t: 'addBot' }),
   removeBot: () => net.send({ t: 'removeBot' }),
   start: () => net.send({ t: 'start' }),
   setPlan: (ms) => net.send({ t: 'settings', planMs: ms }),
-  playAgain: () => net.send({ t: 'playAgain' }),
+  playAgain: () => { track('play-again'); net.send({ t: 'playAgain' }); },
   hold: () => game?.holdStill(),
   toggleMute: () => sfx.setMuted(!sfx.muted),
   toggleMusic: () => sfx.setMusic(!sfx.musicOn),
@@ -140,8 +141,16 @@ net.on((m) => {
 });
 
 let deferredRoom: RoomView | null = null;
+let lastPhase = '';
 function applyRoomUi(r: RoomView): void {
   deferredRoom = null;
+  // play funnel: a game really started / was played to the end (once per page load each)
+  if (r.phase !== lastPhase) {
+    if (r.phase === 'plan' && r.match === 1 && r.round === 1) { track('game-started', true); track(r.public ? 'game-started-public' : 'game-started-private', true); }
+    if (r.phase === 'seriesEnd' && lastPhase && lastPhase !== 'seriesEnd') track('game-finished', true);
+    if (r.phase === 'plan' && r.players.filter((p) => !p.bot).length >= 2) track('played-with-people', true);
+    lastPhase = r.phase;
+  }
   ui.setRoom(r);
   if (r.phase === 'seriesEnd' && replayData && game && !game.playing) startReplay();
 }

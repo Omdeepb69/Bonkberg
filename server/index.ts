@@ -51,12 +51,31 @@ function previewTags(html: string, headers: import('node:http').IncomingHttpHead
     html = html.replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${who ? `${who} invited you` : 'You are invited'} to Bonkberg · room ${code}"`)
       .replace(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="Tap to join and fling penguins together. ${room.seats.length} on the ice, room for ${MAX_PLAYERS - room.seats.length} more. Free, no signup."`);
   }
+  // analytics site code from the environment (Render: Environment -> GOATCOUNTER), so no rebuild is needed
+  const gc = (process.env.GOATCOUNTER ?? '').trim();
+  if (/^[a-z0-9-]{2,50}$/.test(gc)) html = html.replace('</head>', `<script>window.__GC=${JSON.stringify(gc)}</script></head>`);
   return html;
 }
+
+const stats = { games: 0, joins: 0, since: Date.now() };
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   if (url.pathname === '/healthz') { res.end('ok'); return; }
+  if (url.pathname === '/live') {
+    // who is playing right now (counts only; resets when the server restarts)
+    let humans = 0, inGame = 0, publicRooms = 0;
+    for (const r of rooms.values()) {
+      const h = r.humansConnected();
+      humans += h;
+      if (r.phase !== 'lobby' && r.phase !== 'seriesEnd') inGame += h;
+      if (r.isPublic && h) publicRooms++;
+    }
+    res.setHeader('content-type', 'application/json');
+    res.setHeader('cache-control', 'no-store');
+    res.end(JSON.stringify({ playersOnline: humans, playersInAGame: inGame, rooms: rooms.size, publicRoomsWithPlayers: publicRooms, gamesSinceStart: stats.games, playersSinceStart: stats.joins, upSince: new Date(stats.since).toISOString() }));
+    return;
+  }
   if (DEBUG && url.pathname === '/stats') {
     const out = [...rooms.values()].map((r) => ({ code: r.code, phase: r.phase, match: r.match, round: r.round, decisions: r.decisionLog }));
     res.setHeader('content-type', 'application/json');
@@ -103,6 +122,7 @@ function attach(ws: WebSocket, room: Room, seat: { seat: number; token: string }
 function makeRoom(): Room {
   const room = new Room(newCode());
   room.speed = FAST;
+  room.onSeriesStart = () => { stats.games++; };
   rooms.set(room.code, room);
   return room;
 }
@@ -135,6 +155,7 @@ wss.on('connection', (ws) => {
       const room = makeRoom();
       const s = room.addHuman(String(msg.name ?? '').trim(), ws)!;
       attach(ws, room, s);
+      stats.joins++;
       return;
     }
     if (msg.t === 'quick') {
@@ -157,6 +178,7 @@ wss.on('connection', (ws) => {
       const s = best.addHuman(String(msg.name ?? '').trim(), ws);
       if (!s) { send(ws, { t: 'error', msg: 'room-full' }); return; }
       attach(ws, best, s);
+      stats.joins++;
       return;
     }
     if (msg.t === 'join') {
@@ -167,6 +189,7 @@ wss.on('connection', (ws) => {
       const s = room.addHuman(String(msg.name ?? '').trim(), ws);
       if (!s) { send(ws, { t: 'error', msg: 'room-full' }); return; }
       attach(ws, room, s);
+      stats.joins++;
       return;
     }
     if (cur) {

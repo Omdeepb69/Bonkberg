@@ -7,7 +7,7 @@ SERVER="${BONKBERG_SERVER:-https://bonkberg.onrender.com}"
 WS="${SERVER/https:/wss:}"; WS="${WS/http:/ws:}"
 rm -rf dist-itch bonkberg-itch.zip
 npx tsc --noEmit -p .
-VITE_SERVER_URL="$WS/ws" VITE_SHARE_URL="$SERVER/" npx vite build --base=./ --outDir dist-itch
+VITE_GOATCOUNTER="${GOATCOUNTER:-}" VITE_SERVER_URL="$WS/ws" VITE_SHARE_URL="$SERVER/" npx vite build --base=./ --outDir dist-itch
 rm -f dist-itch/manifest.webmanifest   # itch shows the game in its own page; no install prompt from inside an iframe
 sed -i "/rel=\"manifest\"/d" dist-itch/index.html
 (cd dist-itch && zip -qr ../bonkberg-itch.zip .)

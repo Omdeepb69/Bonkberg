@@ -83,6 +83,8 @@ export class Room {
   /** Fast mode for automated tests: shrinks all phase timers. */
   speed = 1;
   onDestroy: () => void = () => {};
+  /** Called whenever a new game (series) begins; the server counts them for /live. */
+  onSeriesStart: () => void = () => {};
 
   constructor(code: string, seed = Date.now() & 0xffffffff) {
     this.code = code;
@@ -365,6 +367,7 @@ export class Room {
     const now = Date.now();
     for (const s of [...this.seats]) if (!s.bot && !s.connected && now - s.lastSeen > GONE_MS) this.removeSeat(s);
     if (this.isPublic) this.balanceBots();
+    this.onSeriesStart();
     for (const s of this.seats) { s.wins = 0; s.kos = 0; }
     this.match = 0;
     this.bestKO = null;

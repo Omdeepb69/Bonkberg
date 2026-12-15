@@ -7,4 +7,6 @@ interface ImportMetaEnv {
   readonly VITE_OFFLINE?: string;
   /** Page to put in invite links when the game runs embedded elsewhere (itch.io) */
   readonly VITE_SHARE_URL?: string;
+  /** GoatCounter site code for static builds (the Node server injects it at runtime instead) */
+  readonly VITE_GOATCOUNTER?: string;
 }

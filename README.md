@@ -80,6 +80,11 @@ This repo includes a [Render](https://render.com) blueprint (`render.yaml`):
 
 Every push to `main` then redeploys it, and GitHub Actions runs the tests on each push.
 
+### See how many people play
+
+- **Analytics ([GoatCounter](https://www.goatcounter.com), free, no cookies):** create a site (say `bonkberg`), then in Render set the environment variable `GOATCOUNTER=bonkberg`. No rebuild is needed. The dashboard shows visits and where they came from, plus these events: `quick-play`, `room-for-friends`, `join-with-code`, `invite-shared`, `game-started` (also split into `-public` and `-private`), `played-with-people`, `game-finished` and `play-again`. Visits from the itch.io copy show up under `/itch/`; for that build, run `GOATCOUNTER=bonkberg npm run build:itch`.
+- **Right now:** `https://<your-app>/live` shows players online, players in a game and rooms. Its "since start" totals reset whenever the server restarts.
+
 ### itch.io
 
 `npm run build:itch` makes `bonkberg-itch.zip`, an HTML5 upload that plays online through the Render server. The page setup, description, cover and screenshots are in [docs/itch](docs/itch/README.md).
