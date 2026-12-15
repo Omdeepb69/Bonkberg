@@ -1,50 +1,109 @@
-# Bonkberg
+<h1 align="center">🐧 Bonkberg</h1>
 
-A 2–8 player browser party game: everyone is a round little penguin on a melting ice floe. Every round you all drag back a secret slingshot at the same time, the arrows are revealed together, and the server resolves the physics so everyone sees the same chain reaction. Fall in and you're a seal who can snowball or tip the ice to earn your way back. Best of 5 matches, instant rematch. No signup: share the 4-letter room link.
+<p align="center"><b>Fling your penguin. Bonk your friends into the sea.</b><br>
+A 2–8 player party game that runs in the browser. No signup, no download: share a link and play.</p>
 
-## Run
+<p align="center"><a href="https://bonkberg.onrender.com"><b>▶ Play now: bonkberg.onrender.com</b></a></p>
+
+<p align="center"><img src="docs/images/play.gif" width="280" alt="Penguins aiming at the same time, then sliding and bonking each other off the ice"></p>
+
+<p align="center"><img src="docs/images/phones.jpg" alt="Home screen, lobby, aiming, seal mode and the podium on a phone"></p>
+
+## How to play
+
+Everyone stands on a melting ice floe. Every round:
+
+1. **Aim in secret.** Drag back from anywhere on the screen, like a slingshot. A longer drag means a harder fling. Nobody can see anyone else's aim.
+2. **Reveal.** When the timer runs out (or everyone has locked in), all the arrows appear at once.
+3. **Watch the chaos.** Everyone launches at the same moment. Penguins slide, collide and bounce, and anyone pushed over the edge goes *splash*.
+
+The last penguin on the ice wins the match. First to win 3 matches wins the game, and then **Play again** starts a rematch straight away.
+
+**Falling in isn't the end.** You come back as a seal in the water. Seals can:
+- **drag** to throw a snowball, or
+- **tap the ice** to tip it under someone.
+
+A seal that knocks a penguin into the water **climbs back on**, and that penguin takes its place in the sea.
+
+**Other things to watch for:**
+- 🐟 **Fish** wobble onto the ice. Eat one and you're heavier for the round: harder to push, with a bigger hit.
+- 🧊 **The floe cracks.** The next piece to break off is shown in stripes during aiming. Don't be standing on it.
+- ✋ **Hold still** is a move too: let everyone else crash into each other.
+
+## Playing with friends
+
+1. Open **[bonkberg.onrender.com](https://bonkberg.onrender.com)** and tap **Start a room**.
+2. Tap **Invite friends** to share the link, or read out the 4-letter room code.
+3. Short on people? **+ Add bot**. Bots aim like players and fill the room up to 8.
+4. The room's host picks the **aim timer** (3–10 s) and taps **Start**.
+
+<p align="center"><img src="docs/images/desktop-lobby.jpg" width="820" alt="The lobby on a desktop browser"></p>
+
+On a phone, the game goes full screen when you start or join a room. For the cleanest view, use your browser's **Add to Home screen**: Bonkberg then opens like an app, without the address bar (this works on iPhone too). It plays upright or sideways, on phones, tablets and computers.
+
+> The free server sleeps when nobody is playing, so the first visit after a quiet spell can take 30–60 seconds to load.
+
+## Features
+
+- **Real multiplayer.** The server runs the physics, so everyone sees exactly the same chain reaction, and nobody can see or fake anyone else's aim.
+- **Quick rounds.** A few seconds of aiming, a couple of seconds of mayhem, repeat.
+- **Rejoin after a drop.** If your connection drops, you get your seat back. If the host leaves, someone else becomes host. Empty rooms clean themselves up.
+- **Bots** that plan their shots by simulating where everyone might go.
+- **Original soundtrack and sound effects**, generated live in the browser (no audio files). The music gets busier as penguins drop out. Sound and music each have their own switch.
+- **Light enough for phones.** It runs smoothly on mid-range phones, with a 3D world built from free CC0 models.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
 npm install
-npm run build                 # typecheck + vite build -> dist/
-npm start                     # Node server on 0.0.0.0:4600 (serves dist/ + WebSocket /ws)
+npm run build      # builds the game into dist/
+npm start          # serves the game and the multiplayer server on port 4600
 ```
 
-Then open `http://<this-machine's-LAN-IP>:4600` on a phone on the same Wi-Fi. Room links look like `http://host:4600/ABCD`.
+Open `http://localhost:4600`. To play on phones on the same Wi-Fi, open `http://<your computer's IP>:4600`.
 
-Dev with hot reload: `npm run server` (port 4600) and `npm run dev` (Vite on 5173, proxies `/ws`).
+For development with hot reload, run `npm run server` and `npm run dev` side by side, then open the Vite address it prints.
 
-## Play
+### Put it online for free
 
-**https://bonkberg.onrender.com**: start a room, share the invite link. The free server sleeps when idle, so the first visit can take ~30–60 s.
+This repo includes a [Render](https://render.com) blueprint (`render.yaml`):
 
-## Put it online
+1. In Render, choose **New → Blueprint** and pick your copy of this repository.
+2. Render builds it and gives you a link like `https://your-app.onrender.com`. That link is the whole game, ready to share.
 
-There are two parts. The game page is static, so GitHub Pages can host it. Online rooms need the Node WebSocket server, and GitHub Pages can't run servers.
+Every push to `main` then redeploys it, and GitHub Actions runs the tests on each push.
 
-1. **GitHub Pages (this repo's Actions workflow, `.github/workflows/pages.yml`).** Every push to `main` runs the checks. Publishing a Pages copy to `https://<user>.github.io/Bonkberg/` happens only when you start the workflow by hand. One-time setup: repo **Settings → Pages → Source: GitHub Actions**. Without a server, the Pages copy runs **in the browser against bots**: same rules, physics and bots, no friends.
-2. **Game server for online rooms with friends** (free): on [Render](https://render.com), choose **New → Blueprint** and pick this repo. `render.yaml` sets it up. The server also serves the full game, so `https://<your-app>.onrender.com` is already a complete online version you can share. Free instances sleep when idle, so the first visit takes ~30 s to wake.
-3. **Optional: make the Pages copy use that server.** Repo **Settings → Secrets and variables → Actions → Variables**, add `BONKBERG_SERVER_URL` = `wss://<your-app>.onrender.com/ws`, then re-run the workflow.
-
-Room links look like `…/?r=ABCD` and work on both hosts.
-
-## Check
+## Tests
 
 ```bash
-npm run check                 # typecheck, both builds, bot-only series sim, protocol tests (hidden aims, double join, bad URL, reconnect, host migration, cleanup)
-npm run start:test            # test-build server on 127.0.0.1:4611 (serves dist-test/, which has the test hooks)
-node tools/playtest.mjs http://127.0.0.1:4611 artifacts/playtest 5 390 844 540   # full series + rematch in headless Chrome: screenshots + metrics
-WS_TARGET=ws://127.0.0.1:4611 bash ~/.claude/skills/web-game-qa/run.sh            # smoke + device suites
+npm run check
 ```
 
-Test hooks (`window.__game`, bot auto-aim, art-review scene `?debug&lab`) exist only in the test build (`npm run build:test` → `dist-test/`), never in `dist/`. The `/stats` endpoint needs `DEBUG=1`.
+This one command typechecks the code, builds both the game and a test build, and simulates a full bot-only game. It then runs the multiplayer protocol tests: hidden aims, reconnecting, host handover, room cleanup and bad input.
 
-## How it works
+`node tools/playtest.mjs` plays a whole game, rematch included, in headless Chrome against a test server (`npm run start:test`). It saves screenshots and timing numbers.
 
-- `shared/sim.ts` — deterministic 2D disc physics (120 Hz fixed step) run only on the server; clients get 30 Hz samples + typed events (hit, splash, fish, bump, snowball) and play them back. Bots (`shared/bot.ts`) plan by simulating candidate aims against guesses of what others will do.
-- `server/room.ts` — rooms, phases (plan 4 s → reveal 0.85 s → resolve ≤ 2.8 s), seat tokens for reconnect, host migration, empty-room cleanup after 60 s, aims never sent to anyone before the reveal.
-- `src/` — Three.js (WebGL2) client: `world/` (stage, floe, actors, VFX, models), `game.ts` (sync, playback, slingshot input), `ui.ts` (DOM overlay), `audio.ts` (synthesized sound effects), `music.ts` (the soundtrack: an original tune sequenced and synthesized live; calmer on menus, drums in matches, busier as penguins drop out, ducked while a round resolves). Previews: `artifacts/music-preview/*.wav`.
+## How it's built
 
-## Known gaps
+| Part | What it does |
+| --- | --- |
+| `shared/sim.ts` | Deterministic 2D physics at 120 steps a second, run only on the server |
+| `shared/bot.ts` | Bots: try candidate aims against guesses of what the others will do |
+| `server/` | Node + `ws`: rooms, phases (aim → reveal → resolve), seats, reconnects, host handover |
+| `src/world/` | Three.js (WebGL2) scene: the sea shader, cracking floe, penguins, seals and effects |
+| `src/game.ts` | Syncs with the server, replays each round, handles the slingshot input |
+| `src/ui.ts` | Menus, lobby, HUD and podium (plain DOM over the canvas) |
+| `src/audio.ts`, `src/music.ts` | Sound effects and the soundtrack, synthesized with Web Audio |
 
-- Seals currently use a recoloured CC0 dolphin as a stand-in: there is no CC0 seal model on the sources we can reach. See the open question in `artifacts/game-progress.md`.
+Built with TypeScript, [three.js](https://threejs.org) and [Vite](https://vitejs.dev).
+
+## Credits
+
+All 3D models are **CC0** (public domain), from [Poly Pizza](https://poly.pizza):
+- **Penguin:** reshaped and repainted from "Bird" by Isa Lousberg.
+- **Fish:** Kenney.
+- **Dolphin** (the seal's stand-in), whale and snowy trees, bushes and rocks: Quaternius.
+
+The fonts are Lilita One and Nunito (SIL Open Font License). The full list, with links, is in [CREDITS.md](CREDITS.md). Everything else was made for this game: the game design, code, ice, music and sounds.
