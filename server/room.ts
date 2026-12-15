@@ -12,7 +12,7 @@ const newToken = (): string => {
   return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 };
 import { CRACK_EARLY, CRACK_LATE_ROUND, CRACK_LATE, CRACK_SMALL, CRACK_SMALL_AREA, FISH_MAX, FISH_CHANCE, FISH_SPAWN_R, LIVENESS_MS, GONE_MS,
-  FISH_MASS, FISH_R, floeRadiusFor, MATCH_WINS_TO_TAKE, MAX_MATCHES, MAX_PLAYERS, PENGUIN_R, T_MATCH_END, T_PLAN, PLAN_CHOICES, MAX_NAME,
+  FISH_MASS, FISH_R, floeRadiusFor, MATCH_WINS_TO_TAKE, MAX_MATCHES, MAX_PLAYERS, PENGUIN_R, T_MATCH_END, T_PLAN, PLAN_CHOICES, MAX_NAME, QUICK_MIN, QUICK_LOBBY_MS, QUICK_PODIUM_MS,
   T_PLAN_MIN, T_REVEAL,
 } from '../shared/constants';
 import {
@@ -62,6 +62,8 @@ export class Room {
   seats: Seat[] = [];
   phase: Phase = 'lobby';
   planMs = T_PLAN;
+  /** Quick-play room (see QUICK_*). */
+  isPublic = false;
   phaseEndsAt = 0;
   round = 0;
   match = 0;
@@ -94,6 +96,7 @@ export class Room {
   }
 
   addHuman(name: string, ws: WebSocket): Seat | null {
+    if (this.isPublic && this.freeSeat() < 0) this.dropBotForHuman();
     const seat = this.freeSeat();
     if (seat < 0) return null;
     const s = this.makeSeat(seat, name, false);
@@ -101,11 +104,48 @@ export class Room {
     s.connected = true;
     this.seats.push(s);
     this.joinMidGame(s);
+    if (this.isPublic) this.publicLobbyTick();
     this.broadcast();
     return s;
   }
 
+  /** Humans in this room, connected or briefly away. */
+  humanCount(): number {
+    return this.seats.filter((s) => !s.bot).length;
+  }
+
+  /** A public room is full: a bot (preferably one already in the water) makes way for a person. */
+  private dropBotForHuman(): void {
+    const bots = this.seats.filter((s) => s.bot);
+    const b = bots.find((x) => x.state !== 'penguin') ?? bots[bots.length - 1];
+    if (b) this.removeSeat(b);
+  }
+
+  /** Public rooms between games: bots top up to QUICK_MIN (and step aside for people), then a countdown starts the game. */
+  private balanceBots(): void {
+    while (this.seats.length < QUICK_MIN && this.addBotQuiet()) { /* top up */ }
+    while (this.seats.length > QUICK_MIN && this.seats.some((s) => s.bot)) {
+      const b = this.seats.filter((s) => s.bot).pop()!;
+      this.removeSeat(b);
+    }
+  }
+
+  private publicLobbyTick(): void {
+    if (this.phase !== 'lobby') return;
+    this.balanceBots();
+    if (!this.timer) {
+      this.phaseEndsAt = Date.now() + QUICK_LOBBY_MS / this.speed;
+      this.setTimer(QUICK_LOBBY_MS / this.speed, () => this.startSeries());
+    }
+  }
+
   addBot(): boolean {
+    const ok = this.addBotQuiet();
+    if (ok) this.broadcast();
+    return ok;
+  }
+
+  private addBotQuiet(): boolean {
     const seat = this.freeSeat();
     if (seat < 0) return false;
     const used = new Set(this.seats.map((s) => s.name));
@@ -114,7 +154,6 @@ export class Room {
     s.pers = PERSONALITIES[Math.floor(this.rng() * PERSONALITIES.length)];
     this.seats.push(s);
     this.joinMidGame(s);
-    this.broadcast();
     return true;
   }
 
@@ -241,26 +280,26 @@ export class Room {
     s.lastSeen = Date.now();
     switch (msg.t) {
       case 'addBot':
-        if (s === this.host) this.addBot();
+        if (s === this.host && !this.isPublic) this.addBot();
         break;
       case 'removeBot':
-        if (s === this.host) this.removeBot();
+        if (s === this.host && !this.isPublic) this.removeBot();
         break;
       case 'settings':
         // host only, and only between series so a round's clock never changes under anyone
-        if (s === this.host && (this.phase === 'lobby' || this.phase === 'seriesEnd') && PLAN_CHOICES.includes(Number(msg.planMs))) {
+        if (s === this.host && !this.isPublic && (this.phase === 'lobby' || this.phase === 'seriesEnd') && PLAN_CHOICES.includes(Number(msg.planMs))) {
           this.planMs = Number(msg.planMs);
           this.broadcast();
         }
         break;
       case 'start':
-        if (s === this.host && this.phase === 'lobby' && this.seats.length >= 2) this.startSeries();
+        if (s === this.host && !this.isPublic && this.phase === 'lobby' && this.seats.length >= 2) this.startSeries();
         break;
       case 'aim':
         this.takeAim(s, msg.kind, msg.x, msg.y, msg.ang);
         break;
       case 'playAgain':
-        if (this.phase === 'seriesEnd') this.startSeries();
+        if (this.phase === 'seriesEnd' && !this.isPublic) this.startSeries();
         break;
       case 'leave':
         this.leave(ws);
@@ -325,6 +364,7 @@ export class Room {
   startSeries(): void {
     const now = Date.now();
     for (const s of [...this.seats]) if (!s.bot && !s.connected && now - s.lastSeen > GONE_MS) this.removeSeat(s);
+    if (this.isPublic) this.balanceBots();
     for (const s of this.seats) { s.wins = 0; s.kos = 0; }
     this.match = 0;
     this.bestKO = null;
@@ -602,7 +642,8 @@ export class Room {
       if (top >= MATCH_WINS_TO_TAKE || this.match >= MAX_MATCHES) {
         const ranked = [...this.seats].sort((a, b) => b.wins - a.wins || b.kos - a.kos);
         this.seriesWinner = ranked[0]?.seat ?? -1;
-        this.setPhase('seriesEnd', 0);
+        this.setPhase('seriesEnd', this.isPublic ? QUICK_PODIUM_MS / this.speed : 0);
+        if (this.isPublic) this.setTimer(QUICK_PODIUM_MS / this.speed, () => this.startSeries());
         this.broadcastMsg({ t: 'replay', data: this.bestKO?.payload ?? null, now: Date.now() });
         this.broadcast();
         return;
@@ -660,6 +701,7 @@ export class Room {
       lastWinner: this.lastWinner,
       seriesWinner: this.seriesWinner,
       planMs: this.planMs,
+      public: this.isPublic,
     };
   }
 

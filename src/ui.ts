@@ -40,6 +40,7 @@ const ICON_FISH = '<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M2 7c3-5
 
 export interface UiHandlers {
   create(name: string): void;
+  quick(name: string): void;
   join(code: string, name: string): void;
   addBot(): void;
   removeBot(): void;
@@ -70,6 +71,7 @@ export class Ui {
   private kofeed!: HTMLElement;
   private matchEl!: HTMLElement;
   private lastMatch = '';
+  private lastCount = '';
   private bannerEl!: HTMLElement;
   private menuEl!: HTMLElement;
   private lastTimer = '';
@@ -133,8 +135,9 @@ export class Ui {
       <div class="card block interactive">
         <div><p class="field-label">Your penguin</p>
           <div class="name-row"><input class="name-input" maxlength="${MAX_NAME}" value="${esc(saved)}" autocomplete="off" spellcheck="false" /><button class="btn icon dice" data-a="dice" aria-label="Random name">${ICON_DICE}</button></div></div>
-        <button class="btn go big" data-a="create">${OFFLINE ? 'Play vs bots' : 'Start a room'}</button>
-        <div class="or${OFFLINE ? ' hidden' : ''}"><span>or join friends</span></div>
+        <button class="btn go big" data-a="${OFFLINE ? 'create' : 'quick'}">${OFFLINE ? 'Play vs bots' : 'Quick play'}</button>
+        ${OFFLINE ? '' : '<button class="btn" data-a="create">Room for friends</button>'}
+        <div class="or${OFFLINE ? ' hidden' : ''}"><span>or join with a code</span></div>
         <div class="row${OFFLINE ? ' hidden' : ''}"><input class="code-input" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" inputmode="text" /><button class="btn" data-a="join" style="flex:0 0 auto">Join</button></div>
         ${OFFLINE ? '<p class="offline-note">This copy runs in your browser against bots. Online rooms with friends need the Bonkberg server.</p>' : ''}
         <p class="err"></p>
@@ -158,8 +161,9 @@ export class Ui {
         const d = el.querySelector('.dice') as HTMLElement;
         d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll');
       }
-      if (a === 'create' || a === 'join') fullscreen.auto();
+      if (a === 'create' || a === 'join' || a === 'quick') fullscreen.auto();
       if (a === 'create') this.h.create(name());
+      if (a === 'quick') this.h.quick(name());
       if (a === 'join') {
         if (codeIn.value.length !== 4) { this.homeError('Room codes have 4 letters'); return; }
         this.h.join(codeIn.value, name());
@@ -194,6 +198,7 @@ export class Ui {
         <div class="row host-only"><button class="btn small" data-a="addBot">+ Add bot</button><button class="btn small" data-a="removeBot">− Bot</button></div>
         <button class="btn go big host-only" data-a="start">Start!</button>
         <p class="hint guest-only">Waiting for the host to start…</p>
+        <div class="pub-start block hidden"><b class="pub-n"></b><span>Public game · new players can still hop in</span></div>
         <button class="btn small ghost" data-a="leave">Leave room</button>
       </div>`;
     el.addEventListener('click', (e) => {
@@ -212,7 +217,9 @@ export class Ui {
 
   private async invite(): Promise<void> {
     if (!this.room) return;
-    const url = `${location.origin}${location.pathname}?r=${this.room.code}`;
+    // embedded copies (itch.io) share the main site's link: same server, so the room is there too
+    const base = import.meta.env.VITE_SHARE_URL || `${location.origin}${location.pathname}`;
+    const url = `${base}?r=${this.room.code}`;
     const text = `Come bonk me off the ice! Room ${this.room.code}`;
     if (navigator.share && window.isSecureContext) {
       try { await navigator.share({ title: 'Bonkberg', text, url }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
@@ -225,9 +232,13 @@ export class Ui {
     const el = this.layers.lobby;
     (el.querySelector('.code-big') as HTMLElement).textContent = room.code;
     const me = room.players.find((p) => p.seat === this.mySeat);
-    const host = !!me?.host;
+    const pub = room.public;
+    const host = !!me?.host && !pub;
+    (el.querySelector('.code-side .field-label') as HTMLElement).textContent = OFFLINE ? 'Practice floe' : pub ? 'Public room' : 'Room code';
+    el.querySelector('.settings')!.classList.toggle('hidden', pub);
+    el.querySelector('.pub-start')!.classList.toggle('hidden', !pub);
     el.querySelectorAll('.host-only').forEach((x) => x.classList.toggle('hidden', !host));
-    el.querySelectorAll('.guest-only').forEach((x) => x.classList.toggle('hidden', host));
+    el.querySelectorAll('.guest-only').forEach((x) => x.classList.toggle('hidden', host || pub));
     const startBtn = el.querySelector('[data-a=start]') as HTMLButtonElement;
     startBtn.disabled = room.players.length < 2;
     startBtn.textContent = room.players.length < 2 ? 'Add a bot or a friend' : `Start! · ${room.players.length} penguins`;
@@ -361,6 +372,7 @@ export class Ui {
     el.querySelector('.replay-cap')!.classList.add('hidden');
     el.querySelector('.podium')!.classList.remove('hidden');
     (el.querySelector('.actions') as HTMLElement).classList.remove('hidden');
+    (el.querySelector('[data-a=again]') as HTMLButtonElement).disabled = room.public;
     const w = room.players.find((p) => p.seat === room.seriesWinner);
     const h2 = el.querySelector('.podium h2') as HTMLElement;
     h2.textContent = w ? `${w.name} rules the iceberg!` : 'Everyone got wet!';
@@ -475,6 +487,18 @@ export class Ui {
 
   frame(serverNow: number, playing: boolean, aimPower: number, myLocked: boolean, canAim: boolean): void {
     const room = this.room;
+    if (room?.public && (room.phase === 'lobby' || room.phase === 'seriesEnd')) {
+      const left = Math.max(0, Math.ceil((room.phaseEndsAt - serverNow) / 1000));
+      const txt = room.phase === 'lobby' ? (left > 0 ? `Starting in ${left}…` : 'Starting…') : left > 0 ? `Next game in ${left}` : 'Next game…';
+      if (txt !== this.lastCount) {
+        this.lastCount = txt;
+        if (room.phase === 'lobby') (this.layers.lobby.querySelector('.pub-n') as HTMLElement).textContent = txt;
+        else (this.layers.series.querySelector('[data-a=again]') as HTMLElement).textContent = txt;
+      }
+    } else if (room?.phase === 'seriesEnd' && this.lastCount) {
+      this.lastCount = '';
+      (this.layers.series.querySelector('[data-a=again]') as HTMLElement).textContent = 'Play again';
+    }
     if (!room || room.phase === 'lobby' || room.phase === 'seriesEnd') return;
     let me: PlayerView | undefined;
     for (let i = 0; i < room.players.length; i++) if (room.players[i].seat === this.mySeat) me = room.players[i];

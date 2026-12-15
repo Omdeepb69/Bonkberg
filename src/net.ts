@@ -111,7 +111,7 @@ export class Net implements NetLike {
 
   send(m: ClientMsg): void {
     if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m));
-    else if (m.t === 'create' || m.t === 'join') this.queue = [m]; // only the latest room request; aims go stale
+    else if (m.t === 'create' || m.t === 'quick' || m.t === 'join') this.queue = [m]; // only the latest room request; aims go stale
     else if (m.t === 'leave') this.queue = [m];
   }
 

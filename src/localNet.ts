@@ -50,12 +50,13 @@ export class LocalNet implements NetLike {
       case 'ping':
         this.emit({ t: 'pong', c: m.c, now: Date.now() });
         return;
+      case 'quick':
       case 'create': {
         if (this.room) { this.room.leave(this.sock); this.room.destroy(); }
         this.sock = this.newSocket();
         const room = new Room('BOTS');
         this.room = room;
-        const s = room.addHuman(String(m.name ?? '').trim(), this.sock);
+        const s = room.addHuman(String((m as { name?: string }).name ?? '').trim(), this.sock);
         if (s) this.welcome(room, s);
         return;
       }

@@ -48,6 +48,7 @@ const session = {
 
 const ui = new Ui(document.getElementById('ui')!, {
   create: (name) => net.send({ t: 'create', name }),
+  quick: (name) => net.send({ t: 'quick', name }),
   join: (code, name) => net.send({ t: 'join', code, name }),
   addBot: () => net.send({ t: 'addBot' }),
   removeBot: () => net.send({ t: 'removeBot' }),
@@ -180,7 +181,7 @@ function onGameEvent(type: string, data?: unknown): void {
 /** The home screen's floe: three idle penguins (no names) so the world is never empty. */
 function homeRoom(): RoomView {
   const demo = (seat: number, color: number) => ({ seat, name: '', color, bot: true, connected: true, host: false, wins: 0, kos: 0, state: 'penguin' as const, x: 0, y: 0, heavy: false, locked: false });
-  return { code: '', phase: 'lobby', phaseEndsAt: 0, round: 0, match: 0, players: [demo(100, 0), demo(101, 3), demo(102, 1)], floe: [], crack: null, fish: [], lastWinner: -1, seriesWinner: -1, planMs: 4000 };
+  return { code: '', phase: 'lobby', phaseEndsAt: 0, round: 0, match: 0, players: [demo(100, 0), demo(101, 3), demo(102, 1)], floe: [], crack: null, fish: [], lastWinner: -1, seriesWinner: -1, planMs: 4000, public: false };
 }
 
 async function boot(): Promise<void> {
@@ -354,7 +355,7 @@ function labScene(g: Game): void {
   const fake: RoomView = {
     code: 'LABS', phase: 'plan', phaseEndsAt: Date.now() + 1e9, round: 3, match: 1,
     players: [pl(0, 'penguin', -1, 0.8), pl(1, 'penguin', 1.2, 0.6, true), pl(2, 'penguin', 0, -1.4), pl(3, 'seal', 3.9, 0), pl(4, 'seal', -2.8, -2.8), pl(5, 'penguin', -1.6, -1.2)],
-    floe, crack: { nx: 0.2, ny: 0.98, d: 2.0 }, fish: [{ id: 1, x: 1.4, y: -1.2 }], lastWinner: -1, seriesWinner: -1, planMs: 4000,
+    floe, crack: { nx: 0.2, ny: 0.98, d: 2.0 }, fish: [{ id: 1, x: 1.4, y: -1.2 }], lastWinner: -1, seriesWinner: -1, planMs: 4000, public: false,
   };
   room = fake;
   g.setRoom(fake);

@@ -63,3 +63,11 @@ export const PLAYER_COLORS = [
   '#8c6b4f', // driftwood
 ];
 export const PLAYER_COLOR_NAMES = ['Tomato', 'Mango', 'Kelp', 'Lagoon', 'Urchin', 'Shrimp', 'Aqua', 'Driftwood'];
+
+// Quick play: public rooms strangers are matched into; bots keep them lively
+/** Bots top a public room up to this many penguins. */
+export const QUICK_MIN = 4;
+/** Public lobby countdown before the first game starts. */
+export const QUICK_LOBBY_MS = 8000;
+/** Podium time before a public room starts its next game by itself. */
+export const QUICK_PODIUM_MS = 14000;

@@ -5,4 +5,6 @@ interface ImportMetaEnv {
   readonly VITE_SERVER_URL?: string;
   /** "1" for a static build with no server: rooms run in the page against bots */
   readonly VITE_OFFLINE?: string;
+  /** Page to put in invite links when the game runs embedded elsewhere (itch.io) */
+  readonly VITE_SHARE_URL?: string;
 }

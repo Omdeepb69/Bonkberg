@@ -5,6 +5,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { Room } from './room';
+import { MAX_PLAYERS } from '../shared/constants';
 import type { ClientMsg, ServerMsg } from '../shared/protocol';
 
 const PORT = Number(process.env.PORT ?? 4600);
@@ -37,6 +38,22 @@ const MIME: Record<string, string> = {
 process.on('unhandledRejection', (e) => console.error('unhandled rejection', e));
 process.on('uncaughtException', (e) => console.error('uncaught exception', e));
 
+/** Link previews: absolute URLs for this host, and "join my room" wording for invite links. */
+const CANON = 'https://bonkberg.onrender.com';
+function previewTags(html: string, headers: import('node:http').IncomingHttpHeaders, url: URL): string {
+  const host = String(headers['x-forwarded-host'] ?? headers.host ?? '').split(',')[0].trim();
+  const proto = String(headers['x-forwarded-proto'] ?? 'http').split(',')[0].trim();
+  if (/^[a-z0-9.:-]+$/i.test(host) && /^https?$/.test(proto)) html = html.split(CANON).join(`${proto}://${host}`);
+  const code = (url.searchParams.get('r') ?? url.pathname.slice(1)).toUpperCase();
+  const room = /^[A-Z]{4}$/.test(code) ? rooms.get(code) : undefined;
+  if (room && room.phase !== 'seriesEnd') {
+    const who = room.host?.name.replace(/[<>&"']/g, '') ?? '';
+    html = html.replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${who ? `${who} invited you` : 'You are invited'} to Bonkberg · room ${code}"`)
+      .replace(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="Tap to join and fling penguins together. ${room.seats.length} on the ice, room for ${MAX_PLAYERS - room.seats.length} more. Free, no signup."`);
+  }
+  return html;
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   if (url.pathname === '/healthz') { res.end('ok'); return; }
@@ -59,8 +76,9 @@ const server = createServer(async (req, res) => {
     p = 'index.html';
   }
   try {
-    const body = await readFile(file);
+    let body: Buffer | string = await readFile(file);
     const ext = extname(file);
+    if (file === join(root, 'index.html')) body = previewTags(String(body), req.headers, url);
     res.setHeader('content-type', MIME[ext] ?? 'application/octet-stream');
     res.setHeader('cache-control', file.includes(`${join(root, 'assets')}`) ? 'public, max-age=31536000, immutable' : 'no-cache');
     res.end(body);
@@ -117,6 +135,28 @@ wss.on('connection', (ws) => {
       const room = makeRoom();
       const s = room.addHuman(String(msg.name ?? '').trim(), ws)!;
       attach(ws, room, s);
+      return;
+    }
+    if (msg.t === 'quick') {
+      const now = Date.now();
+      if (now - (lastCreate.get(ws) ?? 0) < 1500) { send(ws, { t: 'error', msg: 'busy' }); return; }
+      lastCreate.set(ws, now);
+      if (cur) cur.leave(ws);
+      // best public room: has people and space; one still in its lobby countdown first, then the busiest
+      let best: Room | null = null, bestScore = -1;
+      for (const r of rooms.values()) {
+        if (!r.isPublic || r === cur || r.humansConnected() === 0 || r.humanCount() >= MAX_PLAYERS) continue;
+        const score = (r.phase === 'lobby' ? 100 : 0) + r.humansConnected();
+        if (score > bestScore) { best = r; bestScore = score; }
+      }
+      if (!best) {
+        if (rooms.size >= MAX_ROOMS) { send(ws, { t: 'error', msg: 'busy' }); return; }
+        best = makeRoom();
+        best.isPublic = true;
+      }
+      const s = best.addHuman(String(msg.name ?? '').trim(), ws);
+      if (!s) { send(ws, { t: 'error', msg: 'room-full' }); return; }
+      attach(ws, best, s);
       return;
     }
     if (msg.t === 'join') {

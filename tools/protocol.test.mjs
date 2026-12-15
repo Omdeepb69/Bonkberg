@@ -100,6 +100,29 @@ const r0 = B2.room.round, m0 = B2.room.match;
 ok('a dropped player shows as away', B2.room.players.find((p) => p.seat === seatA)?.connected === false);
 ok('rounds keep advancing without the dropped player', await B2.wait((c) => c.room && (c.room.round > r0 + 1 || c.room.match > m0), 20000));
 
+// --- quick play: strangers matched into one public room, bots fill, it starts by itself ---
+const Q1 = client(); await Q1.open;
+Q1.send({ t: 'quick', name: 'Quinn' });
+ok('quick play puts you in a public room', await Q1.wait((c) => c.welcome && c.room?.public === true));
+ok('bots top a public room up to 4', await Q1.wait((c) => c.room?.players.length === 4 && c.room.players.filter((p) => p.bot).length === 3));
+const Q2 = client(); await Q2.open;
+Q2.send({ t: 'quick', name: 'Robin' });
+ok('a second quick player lands in the same room', await Q2.wait((c) => c.welcome?.code === Q1.welcome.code));
+ok('a bot steps aside for the new person', await Q1.wait((c) => c.room?.players.length === 4 && c.room.players.filter((p) => !p.bot).length === 2));
+Q1.send({ t: 'addBot' }); Q1.send({ t: 'start' });
+await sleep(300);
+ok('nobody controls a public room', Q1.room.players.length === 4 && Q1.room.phase === 'lobby');
+ok('a public room starts by itself', await Q1.wait((c) => c.room?.phase === 'plan', 12000));
+const Q3 = client(); await Q3.open;
+Q3.send({ t: 'create', name: 'Private' });
+await Q3.wait((c) => c.welcome);
+const Q4 = client(); await Q4.open;
+Q4.send({ t: 'quick', name: 'Sam' });
+ok('quick play never drops you into a private room', await Q4.wait((c) => c.welcome && c.welcome.code !== Q3.welcome.code && c.room?.public));
+const page = await fetch(`${http}/?r=${Q1.welcome.code}`).then((r) => r.text());
+ok('invite links get a "you are invited" link preview', page.includes(`room ${Q1.welcome.code}`) && page.includes('og:image'));
+for (const q of [Q1, Q2, Q3, Q4]) q.ws.close();
+
 // --- room cleanup ---
 B2.ws.close();
 await sleep(5000);

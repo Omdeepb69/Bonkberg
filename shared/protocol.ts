@@ -34,6 +34,8 @@ export interface RoomView {
   lastWinner: number; // seat of last match winner, -1 none
   seriesWinner: number;
   planMs: number; // aim time per round, chosen by the host
+  /** Quick-play room: anyone can be matched in, games start and restart by themselves, no host controls. */
+  public: boolean;
 }
 
 export interface Aim { seat: number; kind: 'slide' | 'snow' | 'bump'; x: number; y: number; ang: number }
@@ -68,6 +70,7 @@ export interface ReplayPayload {
 export type ClientMsg =
   | { t: 'hello'; name: string; token?: string; code?: string }
   | { t: 'create'; name: string }
+  | { t: 'quick'; name: string }
   | { t: 'join'; code: string; name: string }
   | { t: 'addBot' }
   | { t: 'removeBot' }

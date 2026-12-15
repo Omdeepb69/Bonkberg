@@ -30,9 +30,13 @@ A seal that knocks a penguin into the water **climbs back on**, and that penguin
 - 🧊 **The floe cracks.** The next piece to break off is shown in stripes during aiming. Don't be standing on it.
 - ✋ **Hold still** is a move too: let everyone else crash into each other.
 
+## Quick play
+
+Tap **Quick play** and you're put into a public game with whoever else is playing. Bots fill the empty spots, the game starts after a short countdown, and a new game follows by itself after each podium. New people can hop in at any time: they start as a seal and bots make room for them.
+
 ## Playing with friends
 
-1. Open **[bonkberg.onrender.com](https://bonkberg.onrender.com)** and tap **Start a room**.
+1. Open **[bonkberg.onrender.com](https://bonkberg.onrender.com)** and tap **Room for friends**.
 2. Tap **Invite friends** to share the link, or read out the 4-letter room code.
 3. Short on people? **+ Add bot**. Bots aim like players and fill the room up to 8.
 4. The room's host picks the **aim timer** (3–10 s) and taps **Start**.
@@ -45,6 +49,7 @@ On a phone, the game goes full screen when you start or join a room. For the cle
 
 ## Features
 
+- **Quick play** with strangers, or a private room for friends. Shared invite links show a preview card in WhatsApp, Discord and the like.
 - **Real multiplayer.** The server runs the physics, so everyone sees exactly the same chain reaction, and nobody can see or fake anyone else's aim.
 - **Quick rounds.** A few seconds of aiming, a couple of seconds of mayhem, repeat.
 - **Rejoin after a drop.** If your connection drops, you get your seat back. If the host leaves, someone else becomes host. Empty rooms clean themselves up.
@@ -74,6 +79,10 @@ This repo includes a [Render](https://render.com) blueprint (`render.yaml`):
 2. Render builds it and gives you a link like `https://your-app.onrender.com`. That link is the whole game, ready to share.
 
 Every push to `main` then redeploys it, and GitHub Actions runs the tests on each push.
+
+### itch.io
+
+`npm run build:itch` makes `bonkberg-itch.zip`, an HTML5 upload that plays online through the Render server. The page setup, description, cover and screenshots are in [docs/itch](docs/itch/README.md).
 
 ## Tests
 
