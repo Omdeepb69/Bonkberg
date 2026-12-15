@@ -220,7 +220,9 @@ function loop(): void {
   // in a match the top bar + scoreboard are taller than the bottom prompt: nudge the floe down a touch
   game.stage.framingY = portrait ? (scr === 'home' ? 0.1 : scr === 'lobby' ? 0.14 : scr === 'hud' ? -0.05 : 0) : !shortLand && scr === 'home' ? 0.16 : 0;
   // landscape phone: the HUD is a column on the left, so slide the floe right into the free space
-  game.stage.framingX = shortLand && scr === 'hud' ? -0.11 : 0;
+  const wideLobby = !portrait && !shortLand && scr === 'lobby' && window.innerWidth / window.innerHeight >= 4 / 3;
+  // wide lobby: panels are a column on the left (6vw + 420px), so centre the floe in the rest
+  game.stage.framingX = shortLand && scr === 'hud' ? -0.11 : wideLobby ? -(0.06 * window.innerWidth + Math.min(420, 0.46 * window.innerWidth)) / (2 * window.innerWidth) : 0;
   if (shortLand && scr === 'hud') game.stage.framingY = -0.04;
   // soundtrack: calm on menus, full groove in a match, busier as penguins drop, ducked under a resolve
   if (sfx.music) {

@@ -311,8 +311,14 @@ svg.peng { display: block; flex: none; width: 28px; height: 28px; filter: drop-s
 @media (prefers-reduced-motion: reduce) {
   .logo, .banner svg.banner-ic, .step .crown, .replay-cap .lbl, .timer-wrap.urgent .tring { animation: none; }
 }
+/* tablets / desktop: the HUD keeps its phone size in the top-left corner instead of stretching */
+@media (min-width: 520px) {
+  .hud-top { width: 400px; max-width: calc(100% - 70px); }
+  .topbar { padding-right: 12px; }
+}
 @media (min-aspect-ratio: 4/3) {
-  #ui .lobby { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: space-between; }
+  #ui .lobby { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 12px; padding-left: calc(var(--safe-l) + 6vw); }
+  .lobby .codecard, .lobby-bottom { width: 420px; max-width: 46vw; }
   .home .top { margin-top: 1vh; }
 }
 @media (max-height: 620px) {
@@ -332,7 +338,8 @@ svg.peng { display: block; flex: none; width: 28px; height: 28px; filter: drop-s
   .home .home-foot { position: absolute; bottom: calc(var(--safe-b) + 6px); left: 50%; transform: translateX(-50%); margin: 0; }
   .logo { font-size: 58px; }
   .tagline { font-size: 14px; }
-  #ui .lobby { flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 12px; }
+  #ui .lobby { flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 12px; padding-left: calc(var(--safe-l) + 12px); }
+  .lobby .codecard, .lobby-bottom { max-width: none; }
   .lobby .codecard { flex: 0 1 34%; width: auto; min-width: 0; flex-direction: column; align-items: stretch; padding: 12px; }
   .lobby .codecard .btn { font-size: 18px; min-height: 44px; padding: 8px 10px; }
   .lobby .codecard .btn br { display: none; }
