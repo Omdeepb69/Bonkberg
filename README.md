@@ -106,4 +106,4 @@ All 3D models are **CC0** (public domain), from [Poly Pizza](https://poly.pizza)
 - **Fish:** Kenney.
 - **Dolphin** (the seal's stand-in), whale and snowy trees, bushes and rocks: Quaternius.
 
-The fonts are Lilita One and Nunito (SIL Open Font License). The full list, with links, is in [CREDITS.md](CREDITS.md). Everything else was made for this game: the game design, code, ice, music and sounds.
+The fonts are Lilita One and Nunito (SIL Open Font License). Everything else was made for this game: the game design, code, ice, music and sounds.

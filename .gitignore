@@ -5,3 +5,9 @@ artifacts/playtest*/
 .env*
 *.log
 dist-pages/
+# local notes and tooling, not part of the game
+CLAUDE.md
+CREDITS.md
+artifacts/
+docs/reviews/
+.claude/
