@@ -1,0 +1,60 @@
+# Builds and tests Bonkberg, then publishes the game to GitHub Pages.
+# Pages only serves static files, so by default the Pages copy plays against bots inside the browser.
+# To make it join online rooms instead, deploy the Node server (see render.yaml / README) and set the
+# repository variable BONKBERG_SERVER_URL to its WebSocket address, e.g. wss://bonkberg.onrender.com/ws
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # typecheck, both builds, a bot-only series and the protocol tests (hidden aims, reconnect, host migration)
+      - run: npm run check
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:pages
+        env:
+          VITE_SERVER_URL: ${{ vars.BONKBERG_SERVER_URL }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

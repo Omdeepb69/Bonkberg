@@ -1,0 +1,36 @@
+{
+  "name": "bonkberg",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "server": "tsx server/index.ts",
+    "start": "NODE_ENV=production PORT=${PORT:-4600} HOST=${HOST:-0.0.0.0} tsx server/index.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test:sim": "tsx tools/botseries.ts 6 10",
+    "test:protocol": "bash tools/run-protocol-test.sh",
+    "playtest": "node tools/playtest.mjs",
+    "check": "npm run typecheck && vite build && npm run build:test && npm run test:sim && npm run test:protocol",
+    "build:test": "tsc --noEmit -p . && VITE_TEST_HOOKS=1 vite build --outDir dist-test",
+    "start:test": "DIST=dist-test PORT=4611 HOST=127.0.0.1 tsx server/index.ts",
+    "build:pages": "tsc --noEmit -p . && VITE_OFFLINE=1 vite build --base=./ --outDir dist-pages"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
+    "three": "^0.187.0",
+    "tsx": "^4.23.16",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
+    "puppeteer-core": "^26.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}

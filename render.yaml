@@ -1,0 +1,13 @@
+# One-click deploy of the Bonkberg game server (serves the game page + WebSocket rooms) on Render's free plan.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: bonkberg
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

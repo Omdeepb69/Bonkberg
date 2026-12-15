@@ -1,0 +1,5 @@
+Title: Bird
+Author: Isa Lousberg
+Source: https://poly.pizza/m/5gurZ5QVlE
+License: CC0 1.0 (CC0 1.0 Universal Public Domain Dedication, https://creativecommons.org/publicdomain/zero/1.0/)
+License verified: 2026-12-15 from the model page's licence field.
