@@ -1,0 +1,16 @@
+{
+  "name": "Bonkberg",
+  "short_name": "Bonkberg",
+  "description": "Fling your penguin, knock your friends into the sea. 2-8 players, no signup.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#5fd0e6",
+  "theme_color": "#5fd0e6",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -12,7 +12,7 @@ const newToken = (): string => {
   return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 };
 import { CRACK_EARLY, CRACK_LATE_ROUND, CRACK_LATE, CRACK_SMALL, CRACK_SMALL_AREA, FISH_MAX, FISH_CHANCE, FISH_SPAWN_R, LIVENESS_MS, GONE_MS,
-  FISH_MASS, FISH_R, floeRadiusFor, MATCH_WINS_TO_TAKE, MAX_MATCHES, MAX_PLAYERS, PENGUIN_R, T_MATCH_END, T_PLAN, PLAN_CHOICES,
+  FISH_MASS, FISH_R, floeRadiusFor, MATCH_WINS_TO_TAKE, MAX_MATCHES, MAX_PLAYERS, PENGUIN_R, T_MATCH_END, T_PLAN, PLAN_CHOICES, MAX_NAME,
   T_PLAN_MIN, T_REVEAL,
 } from '../shared/constants';
 import {
@@ -131,7 +131,7 @@ export class Room {
     let color = seat;
     for (let c = 0; c < MAX_PLAYERS; c++) if (!usedColors.has(c)) { color = c; break; }
     return {
-      seat, name: name.slice(0, 14) || 'Penguin', color, bot, pers: 'charger',
+      seat, name: name.slice(0, MAX_NAME) || 'Penguin', color, bot, pers: 'charger',
       token: newToken(), ws: null, connected: bot, lastSeen: Date.now(), joinOrder: joinCounter++,
       wins: 0, kos: 0, state: 'out', x: 0, y: 0, sealAng: 0, heavy: false, nextHeavy: false, aim: null, aimAt: 0,
       botTimer: null,

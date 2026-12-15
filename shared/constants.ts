@@ -49,6 +49,8 @@ export const T_MATCH_END = 1900;
 export const T_SERIES_REPLAY = 3400;
 export const MATCH_WINS_TO_TAKE = 3;
 export const MAX_MATCHES = 5;
+/** Longest player name; every random name fits ("Professor Snowball" is 18). */
+export const MAX_NAME = 18;
 
 export const PLAYER_COLORS = [
   '#ff5a4e', // tomato

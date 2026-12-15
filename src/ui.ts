@@ -1,11 +1,14 @@
 // DOM overlay: home, lobby, HUD, banners, series end.
-import { MAX_PLAYERS, MATCH_WINS_TO_TAKE, PLAN_CHOICES, PLAYER_COLORS } from '../shared/constants';
+import { MAX_MATCHES, MAX_NAME, MAX_PLAYERS, MATCH_WINS_TO_TAKE, PLAN_CHOICES, PLAYER_COLORS } from '../shared/constants';
+import { fullscreen } from './fullscreen';
 import type { PlayerView, RoomView } from '../shared/protocol';
 import { sfx } from './audio';
 import { OFFLINE } from './mode';
 
 const NAME_A = ['Captain', 'Sir', 'Lil', 'Big', 'Count', 'Professor', 'Admiral', 'Tiny', 'Duke', 'Mega'];
 const NAME_B = ['Flipper', 'Waddle', 'Sardine', 'Puddle', 'Snowball', 'Floe', 'Herring', 'Wobble', 'Slush', 'Bonk'];
+
+const ICON_EYE = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#fff" stroke="#0f3442" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.6" fill="#0f3442"/></svg>';
 
 export function randomName(): string {
   return `${NAME_A[Math.floor(Math.random() * NAME_A.length)]} ${NAME_B[Math.floor(Math.random() * NAME_B.length)]}`;
@@ -65,6 +68,8 @@ export class Ui {
   private holdBtn!: HTMLButtonElement;
   private scoresEl!: HTMLElement;
   private kofeed!: HTMLElement;
+  private matchEl!: HTMLElement;
+  private lastMatch = '';
   private bannerEl!: HTMLElement;
   private menuEl!: HTMLElement;
   private lastTimer = '';
@@ -127,7 +132,7 @@ export class Ui {
       <p class="tagline">Fling your penguin. Bonk your friends into the sea.</p></div>
       <div class="card block interactive">
         <div><p class="field-label">Your penguin</p>
-          <div class="name-row"><input class="name-input" maxlength="14" value="${esc(saved)}" autocomplete="off" spellcheck="false" /><button class="btn icon dice" data-a="dice" aria-label="Random name">${ICON_DICE}</button></div></div>
+          <div class="name-row"><input class="name-input" maxlength="${MAX_NAME}" value="${esc(saved)}" autocomplete="off" spellcheck="false" /><button class="btn icon dice" data-a="dice" aria-label="Random name">${ICON_DICE}</button></div></div>
         <button class="btn go big" data-a="create">${OFFLINE ? 'Play vs bots' : 'Start a room'}</button>
         <div class="or${OFFLINE ? ' hidden' : ''}"><span>or join friends</span></div>
         <div class="row${OFFLINE ? ' hidden' : ''}"><input class="code-input" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" inputmode="text" /><button class="btn" data-a="join" style="flex:0 0 auto">Join</button></div>
@@ -138,7 +143,7 @@ export class Ui {
     const nameIn = el.querySelector('.name-input') as HTMLInputElement;
     const codeIn = el.querySelector('.code-input') as HTMLInputElement;
     const name = () => {
-      const n = nameIn.value.trim().slice(0, 14) || randomName();
+      const n = nameIn.value.trim().slice(0, MAX_NAME) || randomName();
       localStorage.setItem('bonk_name', n);
       return n;
     };
@@ -153,6 +158,7 @@ export class Ui {
         const d = el.querySelector('.dice') as HTMLElement;
         d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll');
       }
+      if (a === 'create' || a === 'join') fullscreen.auto();
       if (a === 'create') this.h.create(name());
       if (a === 'join') {
         if (codeIn.value.length !== 4) { this.homeError('Room codes have 4 letters'); return; }
@@ -199,7 +205,7 @@ export class Ui {
       if (a === 'plan') this.h.setPlan(Number((e.target as HTMLElement).closest('[data-ms]')!.getAttribute('data-ms')));
       if (a === 'addBot') this.h.addBot();
       if (a === 'removeBot') this.h.removeBot();
-      if (a === 'start') this.h.start();
+      if (a === 'start') { fullscreen.auto(); this.h.start(); }
       if (a === 'leave') this.h.leave();
     });
   }
@@ -244,22 +250,26 @@ export class Ui {
   private buildHud(): void {
     const el = this.layer('hud', 'hud');
     el.innerHTML = `
-      <div class="hud-top"><div class="scores"></div></div>
-      <div class="timer-wrap hidden">
-        <div class="tring"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27" pathLength="100"/></svg><div class="timer"></div></div>
-        <div class="round-label"></div>
+      <div class="hud-top">
+        <div class="topbar block">
+          <div class="timer-wrap idle">
+            <div class="tring"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27" pathLength="100"/></svg><div class="timer"></div></div>
+          </div>
+          <div class="round-label"><b class="rnd"></b><small class="mt"></small></div>
+        </div>
+        <div class="scores"></div>
+        <div class="kofeed"></div>
       </div>
       <div class="banner-wrap"><div class="banner hidden"></div></div>
       <div class="hud-bottom">
-        <div class="kofeed"></div>
         <div class="power hidden"><i></i></div>
-        <div class="prompt"></div>
-        <button class="btn small interactive hold hidden">Hold still</button>
+        <div class="act-row"><div class="prompt hidden"></div><button class="btn small interactive hold hidden">Hold still</button></div>
       </div>`;
     this.timerEl = el.querySelector('.timer')!;
     this.timerWrap = el.querySelector('.timer-wrap')!;
     this.ringEl = el.querySelector('.tring .fg')!;
-    this.roundEl = el.querySelector('.round-label')!;
+    this.roundEl = el.querySelector('.rnd')!;
+    this.matchEl = el.querySelector('.mt')!;
     this.promptEl = el.querySelector('.prompt')!;
     this.powerEl = el.querySelector('.power')!;
     this.holdBtn = el.querySelector('.hold')!;
@@ -273,7 +283,7 @@ export class Ui {
     this.scoresEl.innerHTML = room.players.map((p) => {
       const pips = Array.from({ length: MATCH_WINS_TO_TAKE }, (_, i) => `<i class="${i < p.wins ? 'on' : ''}"></i>`).join('');
       const cls = ['schip', p.state === 'seal' ? 'seal' : '', p.state === 'out' ? 'out' : '', p.locked && room.phase === 'plan' ? 'locked' : '', p.seat === this.mySeat ? 'me' : ''].join(' ');
-      return `<div class="${cls}" title="${esc(p.name)}">${penguinIcon(PLAYER_COLORS[p.color])}<span class="w">${pips}</span></div>`;
+      return `<div class="${cls}">${penguinIcon(PLAYER_COLORS[p.color])}<span class="sn"><span class="nm">${p.seat === this.mySeat ? 'You' : esc(p.name)}</span><span class="w">${pips}</span></span></div>`;
     }).join('');
   }
 
@@ -288,7 +298,7 @@ export class Ui {
     d.innerHTML = `${icon}<span>${msg}</span>`;
     this.kofeed.appendChild(d);
     setTimeout(() => d.remove(), 2700);
-    while (this.kofeed.children.length > 3) this.kofeed.firstChild?.remove();
+    while (this.kofeed.children.length > 2) this.kofeed.firstChild?.remove();
   }
 
   private banner(text: string, sub: string, color: string, icon = ''): void {
@@ -326,7 +336,7 @@ export class Ui {
       const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a');
       if (!a) return;
       sfx.click();
-      if (a === 'again') this.h.playAgain();
+      if (a === 'again') { fullscreen.auto(); this.h.playAgain(); }
       if (a === 'leave') this.h.leave();
     });
   }
@@ -373,7 +383,7 @@ export class Ui {
     const el = document.createElement('div');
     el.className = 'corner';
     el.innerHTML = `<button class="btn icon" data-a="menu" aria-label="Menu">${ICON_MENU}</button>
-      <div class="menu block hidden"><button class="btn small" data-a="mute"></button><button class="btn small" data-a="music"></button><button class="btn small danger" data-a="exit">Leave game</button></div>`;
+      <div class="menu block hidden"><button class="btn small" data-a="fs"></button><button class="btn small" data-a="mute"></button><button class="btn small" data-a="music"></button><button class="btn small danger" data-a="exit">Leave game</button></div>`;
     this.root.appendChild(el);
     this.layers.corner = el;
     this.menuEl = el.querySelector('.menu')!;
@@ -381,7 +391,8 @@ export class Ui {
     el.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a');
       sfx.unlock();
-      if (a === 'menu') { sfx.click(); this.menuEl.classList.toggle('hidden'); }
+      if (a === 'menu') { sfx.click(); this.syncMuteLabel(); this.menuEl.classList.toggle('hidden'); }
+      if (a === 'fs') { sfx.click(); void fullscreen.toggle().then(() => this.syncMuteLabel()); }
       if (a === 'mute') { this.h.toggleMute(); this.syncMuteLabel(); sfx.click(); }
       if (a === 'music') { this.h.toggleMusic(); this.syncMuteLabel(); sfx.click(); }
       if (a === 'exit') { this.closeMenu(); this.h.leave(); }
@@ -389,6 +400,9 @@ export class Ui {
     document.addEventListener('pointerdown', (e) => { if (!el.contains(e.target as Node)) this.closeMenu(); });
   }
   private syncMuteLabel(): void {
+    const fs = this.menuEl.querySelector('[data-a=fs]') as HTMLElement;
+    fs.classList.toggle('hidden', !fullscreen.supported);
+    fs.textContent = fullscreen.active ? 'Exit full screen' : 'Full screen';
     (this.menuEl.querySelector('[data-a=mute]') as HTMLElement).textContent = sfx.muted ? 'Sound: off' : 'Sound: on';
     (this.menuEl.querySelector('[data-a=music]') as HTMLElement).textContent = sfx.musicOn ? 'Music: on' : 'Music: off';
     const hm = this.layers.home.querySelector('[data-a=hmute]') as HTMLElement, hu = this.layers.home.querySelector('[data-a=hmusic]') as HTMLElement;
@@ -474,8 +488,8 @@ export class Ui {
     if (t !== this.lastTimer) {
       const was = this.lastTimer;
       this.lastTimer = t;
-      this.timerEl.textContent = t;
-      this.timerWrap.classList.toggle('hidden', !t);
+      this.timerEl.innerHTML = t || ICON_EYE;
+      this.timerWrap.classList.toggle('idle', !t);
       this.timerWrap.classList.toggle('urgent', t === '1');
       if (was && t) { this.timerEl.classList.remove('tick'); void this.timerEl.offsetWidth; this.timerEl.classList.add('tick'); }
     }
@@ -484,15 +498,17 @@ export class Ui {
       this.lastRing = ring;
       this.ringEl.style.strokeDashoffset = String(100 - ring / 2);
     }
-    const rl = room.phase === 'plan' && !playing ? `Match ${room.match} · Round ${room.round}` : '';
+    const rl = room.phase === 'plan' && !playing ? `Round ${room.round}` : room.phase === 'matchEnd' ? 'Match over' : 'Watch!';
     if (rl !== this.lastRound) { this.lastRound = rl; this.roundEl.textContent = rl; }
+    const ml = `Match ${room.match} of ${MAX_MATCHES} · first to ${MATCH_WINS_TO_TAKE}`;
+    if (ml !== this.lastMatch) { this.lastMatch = ml; this.matchEl.textContent = ml; }
     // prompt
     let prompt = '';
     let cls = 'prompt';
     if (room.phase === 'plan' && !playing && me) {
-      if (myLocked) { prompt = 'Locked in! Waiting for the reveal…'; cls += ' done'; }
-      else if (me.state === 'penguin') prompt = me.heavy ? 'You ate a fish — <b>heavier</b> this round! Drag back to fling' : 'Drag <b>back</b> from anywhere to fling yourself';
-      else if (me.state === 'seal') { prompt = 'You\'re a seal! <b>Drag</b> to throw a snowball · <b>tap the ice</b> to tip it'; cls += ' seal'; }
+      if (myLocked) { prompt = 'Locked in ✓ waiting for the others'; cls += ' done'; }
+      else if (me.state === 'penguin') prompt = me.heavy ? '<b>Heavy</b> from that fish! Drag back to fling' : 'Drag <b>back</b> anywhere to fling';
+      else if (me.state === 'seal') { prompt = 'Seal! <b>Drag</b> = snowball · <b>tap ice</b> = tip it'; cls += ' seal'; }
     }
     if (prompt !== this.lastPrompt || cls !== this.lastPromptCls) {
       this.lastPrompt = prompt;
@@ -506,6 +522,7 @@ export class Ui {
     if (pw !== this.lastPower) {
       this.lastPower = pw;
       this.powerEl.classList.toggle('hidden', pw <= 0);
+      this.promptEl.parentElement!.classList.toggle('dragging', pw > 0);
       (this.powerEl.firstElementChild as HTMLElement).style.width = `${pw}%`;
     }
   }
