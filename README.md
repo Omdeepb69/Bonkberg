@@ -14,11 +14,15 @@ Then open `http://<this-machine's-LAN-IP>:4600` on a phone on the same Wi-Fi. Ro
 
 Dev with hot reload: `npm run server` (port 4600) and `npm run dev` (Vite on 5173, proxies `/ws`).
 
+## Play
+
+**https://bonkberg.onrender.com**: start a room, share the invite link. The free server sleeps when idle, so the first visit can take ~30–60 s.
+
 ## Put it online
 
 There are two parts. The game page is static, so GitHub Pages can host it. Online rooms need the Node WebSocket server, and GitHub Pages can't run servers.
 
-1. **GitHub Pages (this repo's Actions workflow, `.github/workflows/pages.yml`).** Every push to `main` runs the checks and publishes the game to `https://<user>.github.io/Bonkberg/`. One-time setup: repo **Settings → Pages → Source: GitHub Actions**. Without a server, the Pages copy runs **in the browser against bots**: same rules, physics and bots, no friends.
+1. **GitHub Pages (this repo's Actions workflow, `.github/workflows/pages.yml`).** Every push to `main` runs the checks. Publishing a Pages copy to `https://<user>.github.io/Bonkberg/` happens only when you start the workflow by hand. One-time setup: repo **Settings → Pages → Source: GitHub Actions**. Without a server, the Pages copy runs **in the browser against bots**: same rules, physics and bots, no friends.
 2. **Game server for online rooms with friends** (free): on [Render](https://render.com), choose **New → Blueprint** and pick this repo. `render.yaml` sets it up. The server also serves the full game, so `https://<your-app>.onrender.com` is already a complete online version you can share. Free instances sleep when idle, so the first visit takes ~30 s to wake.
 3. **Optional: make the Pages copy use that server.** Repo **Settings → Secrets and variables → Actions → Variables**, add `BONKBERG_SERVER_URL` = `wss://<your-app>.onrender.com/ws`, then re-run the workflow.
 

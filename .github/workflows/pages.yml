@@ -2,11 +2,14 @@
 # Pages only serves static files, so by default the Pages copy plays against bots inside the browser.
 # To make it join online rooms instead, deploy the Node server (see render.yaml / README) and set the
 # repository variable BONKBERG_SERVER_URL to its WebSocket address, e.g. wss://bonkberg.onrender.com/ws
-name: Deploy to GitHub Pages
+# The game itself is hosted on Render (https://bonkberg.onrender.com, render.yaml). This workflow runs the
+# checks on every push; the Pages copy is only deployed when started by hand (Actions -> Run workflow).
+name: Checks (+ optional Pages copy)
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -33,6 +36,7 @@ jobs:
 
   build:
     needs: check
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
